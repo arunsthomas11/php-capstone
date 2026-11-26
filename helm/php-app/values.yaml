@@ -1,0 +1,23 @@
+replicaCount: 2
+
+image:
+  repository: 224399155273.dkr.ecr.us-west-2.amazonaws.com/php-app
+  tag: "1"
+  pullPolicy: IfNotPresent
+
+service:
+  type: LoadBalancer
+  port: 80
+
+app:
+  env: production
+
+mysql:
+  image: mysql:8.0
+  database: appdb
+  user: appuser
+  # override at deploy time: --set mysql.password=... --set mysql.rootPassword=...
+  password: changeme
+  rootPassword: changeme-root
+  storage: 5Gi
+  storageClassName: ""   # e.g. gp2 / gp3 on EKS; empty = cluster default
