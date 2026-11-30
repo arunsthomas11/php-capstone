@@ -7,6 +7,7 @@ pipeline {
         ECR_URI     = "${AWS_ACCOUNT}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}"
         IMAGE_TAG   = "${BUILD_NUMBER}"
         NAMESPACE   = 'php-app'
+        CLUSTER     = 'capstone'
     }
     stages {
         stage('Checkout') {
@@ -33,17 +34,19 @@ pipeline {
         }
         stage('Deploy with Helm') {
             steps {
-                withCredentials([file(credentialsId: 'kubeconfig', variable: 'KUBECONFIG'),
+                withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-creds'],
                                  string(credentialsId: 'db-password', variable: 'DB_PASS'),
                                  string(credentialsId: 'db-root-password', variable: 'DB_ROOT_PASS')]) {
                     sh '''
+                      export KUBECONFIG=$WORKSPACE/kubeconfig
+                      aws eks update-kubeconfig --name ${CLUSTER} --region ${AWS_REGION}
                       helm upgrade --install php-app helm/php-app \
                         --namespace ${NAMESPACE} --create-namespace \
                         --set image.repository=${ECR_URI} \
-                        --set image.tag=${IMAGE_TAG} \
-                        --set mysql.password=${DB_PASS} \
-                        --set mysql.rootPassword=${DB_ROOT_PASS} \
-                        --wait --timeout 5m
+                        --set-string image.tag=${IMAGE_TAG} \
+                        --set-string mysql.password=${DB_PASS} \
+                        --set-string mysql.rootPassword=${DB_ROOT_PASS} \
+                        --wait --timeout 8m
                       kubectl get pods,svc,pvc -n ${NAMESPACE}
                     '''
                 }
@@ -51,7 +54,7 @@ pipeline {
         }
     }
     post {
-        success { echo "Deployed build ${BUILD_NUMBER} to Kubernetes ✅" }
-        failure { echo "Pipeline failed ❌" }
+        success { echo "Deployed build ${BUILD_NUMBER} to Kubernetes" }
+        failure { echo "Pipeline failed" }
     }
 }

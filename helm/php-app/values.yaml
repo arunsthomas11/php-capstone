@@ -20,4 +20,4 @@ mysql:
   password: changeme
   rootPassword: changeme-root
   storage: 5Gi
-  storageClassName: ""   # e.g. gp2 / gp3 on EKS; empty = cluster default
+  storageClassName: gp3   # e.g. gp2 / gp3 on EKS; empty = cluster default
